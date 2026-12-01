@@ -31,6 +31,51 @@ Open [the admin sign-in](http://localhost:10000/admin/login) and create and publ
 
 Run `docker compose down` to stop the stack. MySQL data is retained in the Compose volume.
 
+## Run on Windows without Docker
+
+Install PHP 8.4 and MySQL 8.4, start the MySQL service, and open PowerShell in the repository folder. Confirm PowerShell can find the expected PHP installation:
+
+```powershell
+php -v
+php --ini
+php -m | Select-String 'pdo_mysql|sodium|curl'
+php -r 'print_r(password_algos());'
+```
+
+Enable missing extensions in the `php.ini` listed by `php --ini`. The CMS needs the `pdo_mysql` driver, and the password algorithm list must include `argon2id`.
+
+Run the following in MySQL Workbench or the MySQL client as an administrator. Replace the placeholder with a new database password.
+
+```sql
+CREATE DATABASE bassoon CHARACTER SET utf8mb4;
+CREATE USER 'bassoon'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_A_RANDOM_PASSWORD';
+GRANT ALL PRIVILEGES ON bassoon.* TO 'bassoon'@'127.0.0.1';
+```
+
+In PowerShell, set the database credentials, create the first admin, and start PHP. Replace the example email with the address you want to use. Use the same database password you set in MySQL, and choose a different administrator password of at least 15 characters.
+
+```powershell
+$env:DB_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=bassoon;charset=utf8mb4'
+$env:DB_USER = 'bassoon'
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'MySQL password' -AsSecureString)).Password
+$env:CMS_ADMIN_EMAIL = 'admin@example.com'
+$env:CMS_ENV = 'development'
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$adminPassword = [System.Net.NetworkCredential]::new('', (Read-Host 'New CMS admin password' -AsSecureString)).Password
+$adminPassword | php bin/install.php
+Remove-Variable adminPassword
+```
+
+After the installer prints `Schema and admin account created.`, start the server **in the same PowerShell window**:
+
+```powershell
+php -S 127.0.0.1:10000 -t public bin/router.php
+```
+
+Open [the health check](http://127.0.0.1:10000/healthz), then [sign in](http://127.0.0.1:10000/admin/login). If setup fails, keep the first terminal error. Run `php --ini` and check the MySQL service and port if PHP reports a missing driver or a refused database connection.
+
+The PHP site and admin work with PHP and MySQL alone. To run the optional React theme, install Node 22.12 or later and run `npm ci` followed by `npm run dev` from `frontend` in a second terminal. The dev server proxies content requests to PHP on port 10000.
+
 ## Run locally with installed PHP and MySQL
 
 Requirements are PHP 8.4 with PDO MySQL, Sodium, and cURL, plus MySQL 8.4. The Dockerfile bundles the PHP runtime. The optional frontend requires Node 22.12 or newer.
