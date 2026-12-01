@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: bassoon-cms
+    runtime: docker
+    healthCheckPath: /healthz
+    envVars:
+      - key: CMS_INTEGRITY_PUBLIC_KEY
+        sync: false
+      - key: DB_DSN
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA
+        sync: false

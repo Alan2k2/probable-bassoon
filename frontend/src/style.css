@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+
+body { @apply bg-stone-50 text-emerald-950; }
+header { @apply bg-emerald-950 px-6 py-5 text-stone-50; }
+main { @apply mx-auto max-w-3xl px-6 py-14; }
+h1 { @apply mb-8 font-serif text-5xl font-semibold sm:text-7xl; }
+li { @apply border-t border-stone-300 py-4; }
+li a { @apply underline underline-offset-4; }

@@ -1,0 +1,4 @@
+.env
+/var/
+/frontend/node_modules/
+/frontend/dist/
