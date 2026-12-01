@@ -1,0 +1,55 @@
+services:
+  db:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM mysql:8.4
+        COPY --chmod=644 database/schema.sql /docker-entrypoint-initdb.d/01-schema.sql
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: bassoon
+      MYSQL_USER: bassoon
+      MYSQL_PASSWORD: "${CMS_LOCAL_DB_PASSWORD:?Set CMS_LOCAL_DB_PASSWORD in .env}"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1 FROM pages LIMIT 0'"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  cms:
+    build: .
+    command: ["apache2-foreground"]
+    environment:
+      CMS_ENV: development
+      DB_DSN: "mysql:host=db;dbname=bassoon;charset=utf8mb4"
+      DB_USER: bassoon
+      DB_PASSWORD: "${CMS_LOCAL_DB_PASSWORD:?Set CMS_LOCAL_DB_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:10000:10000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile_inline: |
+        FROM node:24-bookworm-slim
+        WORKDIR /app
+        COPY package.json package-lock.json ./
+        RUN --mount=type=secret,id=npm_ca \
+            if [ -f /run/secrets/npm_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; fi; \
+            npm ci
+        COPY . .
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--strictPort"]
+    environment:
+      CMS_PROXY_TARGET: http://cms:10000
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - cms
+
+volumes:
+  db_data:

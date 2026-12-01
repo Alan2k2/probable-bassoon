@@ -2,7 +2,36 @@
 
 A WordPress-inspired CMS built on PHP 8.4, MySQL 8.4, and PDO. The PHP admin supports creating, editing, publishing, and unpublishing pages. Published pages are available through a server-rendered theme and a read-only JSON API. The optional React/Vite theme consumes that API and uses Tailwind CSS.
 
-## Development
+## Run locally with Docker
+
+Install Docker with Compose. From the repository root, copy `.env.example` to `.env` and set `CMS_LOCAL_DB_PASSWORD` to a strong random password. Keep the same password for subsequent starts so it matches the database volume.
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+The database creates its schema on the first start. To create an administrator, replace `admin@example.com` with your email and run:
+
+```bash
+docker compose exec -e CMS_ADMIN_EMAIL=admin@example.com cms bash
+```
+
+At the container's Bash prompt, enter an administrator password of at least 15 characters when asked:
+
+```bash
+read -rsp 'Admin password: ' cms_password
+printf '\n'
+printf '%s\n' "$cms_password" | php bin/install.php
+unset cms_password
+exit
+```
+
+Open [the admin sign-in](http://localhost:10000/admin/login) and create and publish a page. View it through the [PHP theme](http://localhost:10000/) or the [React theme](http://localhost:5173/). The local React dev server forwards content requests to PHP automatically. Unpublished drafts are visible only in the admin editor.
+
+Run `docker compose down` to stop the stack. MySQL data is retained in the Compose volume.
+
+## Run locally with installed PHP and MySQL
 
 Requirements are PHP 8.4 with PDO MySQL, Sodium, and cURL, plus MySQL 8.4. The Dockerfile bundles the PHP runtime. The optional frontend requires Node 22.12 or newer.
 
@@ -28,7 +57,7 @@ To run the React theme locally:
 ```bash
 cd frontend
 npm ci
-VITE_CMS_URL=http://127.0.0.1:10000 npm run dev
+npm run dev
 ```
 
 ## Plugins and templates

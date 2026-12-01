@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
-const base = import.meta.env.VITE_CMS_URL?.replace(/\/+$/, '')
+const configuredBase = import.meta.env.VITE_CMS_URL?.replace(/\/+$/, '')
+const base = configuredBase || (import.meta.env.DEV ? '' : undefined)
 const slug = new URLSearchParams(location.search).get('page')
 
 function Site() {
@@ -12,7 +13,7 @@ function Site() {
     const controller = new AbortController()
     async function load() {
       try {
-        if (!base) throw new Error('Set VITE_CMS_URL to the CMS backend URL and rebuild.')
+        if (base === undefined) throw new Error('Set VITE_CMS_URL to the CMS backend URL and rebuild.')
         const response = await fetch(base + '/api/pages' + (slug ? '/' + encodeURIComponent(slug) : ''), {
           signal: controller.signal,
         })
